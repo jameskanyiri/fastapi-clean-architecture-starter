@@ -1,7 +1,8 @@
 # FastAPI Clean Architecture Starter
 
-A small FastAPI starter extracted from the Payelink backend structure and
-stripped down to one sample feature: `country`.
+A small FastAPI starter for building APIs with clean architecture. It includes
+one sample feature, `country`, so you can copy the pattern when adding your own
+features.
 
 ## What Is Included
 
