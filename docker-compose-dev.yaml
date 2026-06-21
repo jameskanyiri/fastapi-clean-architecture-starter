@@ -1,0 +1,16 @@
+services:
+  db:
+    container_name: fastapi_starter_db
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: starter
+      POSTGRES_PASSWORD: starter
+      POSTGRES_DB: starter
+    ports:
+      - "5432:5432"
+    volumes:
+      - fastapi_starter_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  fastapi_starter_postgres_data:
