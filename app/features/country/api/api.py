@@ -9,7 +9,6 @@ from fastapi import Depends, Query, status
 
 from app.core.router.router import get_version_router
 from app.features.country.application.country_service import CountryService
-from app.features.country.api.dependencies import get_country_service
 from app.features.country.api.schemas import (
     CountryListResponse,
     CountryResponse,
@@ -30,6 +29,15 @@ from app.features.country.api.interface.map_country_entity_to_country_out import
 
 
 v1_router = get_version_router(version="v1")
+
+
+def get_country_service() -> CountryService:
+    """Composition root override hook.
+
+    The API layer declares that it needs a CountryService. `app.main` supplies
+    the concrete dependency graph, keeping infrastructure imports out of routes.
+    """
+    raise RuntimeError("CountryService dependency is not configured")
 
 
 @v1_router.post("/countries", status_code=status.HTTP_201_CREATED)

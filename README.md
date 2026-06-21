@@ -54,3 +54,17 @@ Copy `app/features/country` to `app/features/<feature_name>` and update:
 
 Keep business rules in `application`, persistence in `infrastructure`, and HTTP
 details in `api`.
+
+## Test
+
+```bash
+uv run pytest
+```
+
+The test suite covers:
+
+- architecture dependency boundaries
+- country API behavior
+- country application service behavior
+- country repository persistence behavior
+- request/response and infrastructure mappers

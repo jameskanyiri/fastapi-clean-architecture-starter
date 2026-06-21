@@ -7,7 +7,7 @@ Separates API contract from domain entities.
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 # =============================================================================
@@ -30,15 +30,49 @@ class CountryOut(BaseModel):
 # =============================================================================
 
 class CreateCountryRequest(BaseModel):
-    name: str = Field(..., description="The name of the country")
-    country_code: str = Field(..., description="The country code of the country")
-    currency_code: str = Field(..., description="The currency code of the country")
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(..., min_length=1, max_length=100, description="The country name")
+    country_code: str = Field(
+        ...,
+        min_length=2,
+        max_length=3,
+        description="The ISO country code",
+    )
+    currency_code: str = Field(
+        ...,
+        min_length=3,
+        max_length=3,
+        description="The ISO currency code",
+    )
+
+    @field_validator("country_code", "currency_code")
+    @classmethod
+    def uppercase_codes(cls, value: str) -> str:
+        return value.upper()
 
 
 class UpdateCountryRequest(BaseModel):
-    name: Optional[str] = Field(None, description="The name of the country")
-    country_code: Optional[str] = Field(None, description="The country code of the country")
-    currency_code: Optional[str] = Field(None, description="The currency code of the country")
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: Optional[str] = Field(None, min_length=1, max_length=100, description="The country name")
+    country_code: Optional[str] = Field(
+        None,
+        min_length=2,
+        max_length=3,
+        description="The ISO country code",
+    )
+    currency_code: Optional[str] = Field(
+        None,
+        min_length=3,
+        max_length=3,
+        description="The ISO currency code",
+    )
+
+    @field_validator("country_code", "currency_code")
+    @classmethod
+    def uppercase_codes(cls, value: str | None) -> str | None:
+        return value.upper() if value is not None else value
 
 
 # =============================================================================

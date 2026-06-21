@@ -49,3 +49,67 @@ def test_health_and_country_crud(tmp_path, monkeypatch):
 
         missing_response = client.get("/v1/countries/1")
         assert missing_response.status_code == 404
+
+
+def test_country_api_paginates_and_orders_by_id(tmp_path, monkeypatch):
+    app = build_test_app(tmp_path, monkeypatch)
+
+    with TestClient(app) as client:
+        for payload in [
+            {"name": "Kenya", "country_code": "KE", "currency_code": "KES"},
+            {"name": "Uganda", "country_code": "UG", "currency_code": "UGX"},
+            {"name": "Tanzania", "country_code": "TZ", "currency_code": "TZS"},
+        ]:
+            assert client.post("/v1/countries", json=payload).status_code == 201
+
+        response = client.get("/v1/countries?page=2&limit=1")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["data"][0]["name"] == "Uganda"
+    assert body["meta"] == {
+        "total": 3,
+        "total_pages": 3,
+        "current_page": 2,
+        "page_size": 1,
+    }
+
+
+def test_country_api_normalizes_codes_and_rejects_invalid_payloads(tmp_path, monkeypatch):
+    app = build_test_app(tmp_path, monkeypatch)
+
+    with TestClient(app) as client:
+        create_response = client.post(
+            "/v1/countries",
+            json={
+                "name": " Kenya ",
+                "country_code": "ke",
+                "currency_code": "kes",
+            },
+        )
+        invalid_response = client.post(
+            "/v1/countries",
+            json={
+                "name": "",
+                "country_code": "K",
+                "currency_code": "KENYA",
+            },
+        )
+
+    assert create_response.status_code == 201
+    assert create_response.json()["data"]["country_code"] == "KE"
+    assert create_response.json()["data"]["currency_code"] == "KES"
+    assert invalid_response.status_code == 422
+
+
+def test_country_api_returns_domain_error_for_duplicate_country(tmp_path, monkeypatch):
+    app = build_test_app(tmp_path, monkeypatch)
+
+    with TestClient(app) as client:
+        payload = {"name": "Kenya", "country_code": "KE", "currency_code": "KES"}
+        assert client.post("/v1/countries", json=payload).status_code == 201
+        duplicate_response = client.post("/v1/countries", json=payload)
+
+    assert duplicate_response.status_code == 400
+    body = duplicate_response.json()
+    assert body["error"]["code"] == "DUPLICATE_COUNTRY"

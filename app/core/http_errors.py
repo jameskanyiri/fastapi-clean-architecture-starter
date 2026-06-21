@@ -156,7 +156,7 @@ def register_exception_handlers(app: FastAPI):
             message = f"Validation failed for {len(errors)} field(s). Please check your input."
         
         return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             content={
                 "status": "error",
                 "message": message,

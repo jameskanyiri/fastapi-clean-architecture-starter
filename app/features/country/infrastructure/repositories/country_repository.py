@@ -1,26 +1,28 @@
+import math
 from typing import override
-from app.features.country.application.interface.country_repository_interface import (
-    CountryRepositoryInterface,
-)
-from app.features.country.domain.country_entity import CountryEntity
-from app.features.country.infrastructure.models.country_model import CountryModel
-from app.features.country.infrastructure.mappers.map_country_entity_to_country_model import (
-    map_country_entity_to_country_model,
-)
-from app.features.country.infrastructure.mappers.map_country_model_to_country_entity import (
-    map_country_model_to_country_entity,
-)
-from sqlalchemy.orm import Session
+
 from sqlalchemy import func
-from sqlalchemy.exc import OperationalError, SQLAlchemyError, IntegrityError
+from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.core.exceptions.domain import DomainException, NotFoundError
 from app.core.exceptions.repository import (
     ConnectionFailure,
     RepositoryException,
     TransactionFailure,
     UniqueConstraintFailure,
 )
-from app.core.exceptions.domain import NotFoundError, DomainException
-import math
+from app.features.country.application.interface.country_repository_interface import (
+    CountryRepositoryInterface,
+)
+from app.features.country.domain.country_entity import CountryEntity
+from app.features.country.infrastructure.mappers.map_country_entity_to_country_model import (
+    map_country_entity_to_country_model,
+)
+from app.features.country.infrastructure.mappers.map_country_model_to_country_entity import (
+    map_country_model_to_country_entity,
+)
+from app.features.country.infrastructure.models.country_model import CountryModel
 
 
 class CountryRepository(CountryRepositoryInterface):
@@ -55,10 +57,11 @@ class CountryRepository(CountryRepositoryInterface):
 
             # Commit the session
             self.session.commit()
+            self.session.refresh(country_model)
 
             # Map the country model to a country entity and return it
             return map_country_model_to_country_entity(country_model)
-            
+
         except DomainException:
             # Re-raise domain exceptions (they should bubble up to global handlers)
             raise
@@ -126,7 +129,13 @@ class CountryRepository(CountryRepositoryInterface):
 
         try:
             # Find all countries
-            countries = self.session.query(CountryModel).offset(skip).limit(limit).all()
+            countries = (
+                self.session.query(CountryModel)
+                .order_by(CountryModel.id)
+                .offset(skip)
+                .limit(limit)
+                .all()
+            )
 
             # Get the total number of countries
             total = self.session.query(func.count(CountryModel.id)).scalar() or 0
